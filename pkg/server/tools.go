@@ -11,7 +11,14 @@ import (
 // Exactly one public tool. There is exactly one dot; no dot ID or routing
 // argument is accepted, and no reply channel is exposed.
 func makeServer() *mcp.Server {
-	s := mcp.NewServer(&mcp.Implementation{Name: "dm-dot", Version: "0.1.0"}, nil)
+	s := mcp.NewServer(&mcp.Implementation{Name: "dm-dot", Version: "0.1.0"}, &mcp.ServerOptions{
+		Capabilities: &mcp.ServerCapabilities{
+			Logging: &mcp.LoggingCapabilities{},
+			// The tool list is static. Override the SDK default so an MCP 2.0
+			// client cannot open a long-lived stream for tool-list changes.
+			Tools: &mcp.ToolCapabilities{ListChanged: false},
+		},
+	})
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "send_to_dot",
 		Description: "Deliver a message to the one subscribed ChatGPT dot. One-way only; webhook acceptance does not mean the dot has finished processing it.",

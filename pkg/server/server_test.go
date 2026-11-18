@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func rpc(t *testing.T, body string) map[string]any {
@@ -59,6 +60,13 @@ func TestInitializationAdvertisesEventsAndOnlyOneTool(t *testing.T) {
 	}
 	if _, ok := result["capabilities"].(map[string]any)["events"]; !ok {
 		t.Fatalf("events capability missing: %v", result["capabilities"])
+	}
+	caps := result["capabilities"].(map[string]any)
+	if tools, ok := caps["tools"].(map[string]any); !ok || tools["listChanged"] == true {
+		t.Fatalf("expected static tools capability: %v", caps)
+	}
+	if _, ok := caps["logging"]; !ok {
+		t.Fatalf("logging capability missing: %v", caps)
 	}
 	listed := rpc(t, `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`)
 	tools := listed["result"].(map[string]any)["tools"].([]any)
@@ -116,8 +124,8 @@ func TestMCP2DiscoverAdvertisesEvents(t *testing.T) {
 	if string(response.Result.Capabilities["events"]) != "{}" {
 		t.Fatalf("MCP 2.0 events capability missing: %s", recorder.Body.String())
 	}
-	if _, ok := response.Result.Capabilities["tools"]; !ok {
-		t.Fatalf("lost SDK tools capability: %s", recorder.Body.String())
+	if string(response.Result.Capabilities["tools"]) != "{}" {
+		t.Fatalf("expected static MCP 2.0 tools capability: %s", recorder.Body.String())
 	}
 	var hasMCP2 bool
 	for _, version := range response.Result.SupportedVersions {
@@ -159,6 +167,58 @@ func TestMCP2DiscoverAdvertisesEvents(t *testing.T) {
 	}
 	if len(eventResponse.Result.Events) != 1 || eventResponse.Result.Events[0].Name != eventName || len(eventResponse.Result.Events[0].Delivery) != 1 || eventResponse.Result.Events[0].Delivery[0] != "webhook" {
 		t.Fatalf("unexpected MCP 2.0 events/list: %s", eventRecorder.Body.String())
+	}
+}
+
+func TestMCP2ListenForStaticToolChangesCloses(t *testing.T) {
+	t.Setenv("MCP_API_KEY", "test-key")
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	req := httptest.NewRequest(http.MethodPost, "/mcp?key=test-key", strings.NewReader(`{
+		"jsonrpc":"2.0", "id":29, "method":"subscriptions/listen",
+		"params":{"notifications":{"toolsListChanged":true},"_meta":{
+			"io.modelcontextprotocol/protocolVersion":"2026-07-28",
+			"io.modelcontextprotocol/clientCapabilities":{}
+		}}
+	}`)).WithContext(ctx)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	req.Header.Set("Mcp-Protocol-Version", "2026-07-28")
+	req.Header.Set("Mcp-Method", "subscriptions/listen")
+	recorder := httptest.NewRecorder()
+	Handler().ServeHTTP(recorder, req)
+	if ctx.Err() != nil {
+		t.Fatal("listen did not return before the request deadline")
+	}
+	if recorder.Code != http.StatusOK || !strings.HasPrefix(recorder.Header().Get("Content-Type"), "text/event-stream") {
+		t.Fatalf("listen HTTP %d: %s", recorder.Code, recorder.Body.String())
+	}
+	var acknowledged, completed bool
+	for _, line := range strings.Split(recorder.Body.String(), "\n") {
+		data, ok := strings.CutPrefix(line, "data: ")
+		if !ok {
+			continue
+		}
+		var msg struct {
+			Method string `json:"method"`
+			Params struct {
+				Notifications map[string]any `json:"notifications"`
+			} `json:"params"`
+			ID     int             `json:"id"`
+			Result json.RawMessage `json:"result"`
+		}
+		if err := json.Unmarshal([]byte(data), &msg); err != nil {
+			t.Fatalf("invalid listen event: %v", err)
+		}
+		if msg.Method == "notifications/subscriptions/acknowledged" {
+			acknowledged = msg.Params.Notifications != nil && len(msg.Params.Notifications) == 0
+		}
+		if msg.ID == 29 && msg.Result != nil {
+			completed = true
+		}
+	}
+	if !acknowledged || !completed {
+		t.Fatalf("expected an empty acknowledgement and a terminal result: %s", recorder.Body.String())
 	}
 }
 
