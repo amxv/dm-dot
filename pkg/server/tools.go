@@ -22,7 +22,7 @@ func makeServer() *mcp.Server {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "send_to_dot",
 		Description: "Deliver a message to the one subscribed ChatGPT dot. One-way only; webhook acceptance does not mean the dot has finished processing it.",
-		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+		Annotations: toolAnnotations(),
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input struct {
 		Message string `json:"message" jsonschema:"Message to send to the subscribed dot"`
 	}) (*mcp.CallToolResult, any, error) {
@@ -48,4 +48,13 @@ func makeServer() *mcp.Server {
 
 func toolError(message string) *mcp.CallToolResult {
 	return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: message}}}
+}
+
+// toolAnnotations marks a tool read-only, non-destructive and closed-world.
+// MCP treats an omitted destructiveHint or openWorldHint as true, so both are
+// set to false explicitly. The hints are client discovery metadata, not
+// permissions.
+func toolAnnotations() *mcp.ToolAnnotations {
+	destructive, openWorld := false, false
+	return &mcp.ToolAnnotations{ReadOnlyHint: true, DestructiveHint: &destructive, OpenWorldHint: &openWorld}
 }

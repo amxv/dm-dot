@@ -89,8 +89,8 @@ func TestInitializationAdvertisesEventsAndOnlyOneTool(t *testing.T) {
 	if annotations["readOnlyHint"] != true {
 		t.Fatalf("expected readOnlyHint: %v", annotations)
 	}
-	if _, present := annotations["openWorldHint"]; present {
-		t.Fatalf("unexpected openWorldHint: %v", annotations)
+	if annotations["openWorldHint"] != false || annotations["destructiveHint"] != false {
+		t.Fatalf("expected openWorldHint and destructiveHint false: %v", annotations)
 	}
 	events := rpc(t, `{"jsonrpc":"2.0","id":3,"method":"events/list","params":{}}`)
 	descriptions := events["result"].(map[string]any)["events"].([]any)

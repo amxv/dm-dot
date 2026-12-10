@@ -45,7 +45,7 @@ ChatGPT accepted event evt_<generated-id> for asynchronous processing by your do
 
 This means a webhook returned HTTP `2xx`. It **does not** mean the dot finished or even began reasoning about the message. If Redis is unavailable, there is no active subscription, input is invalid, or the callback fails, the tool returns a normal MCP tool result with `isError: true` and an explanatory text message.
 
-The implementation sets the tool's `readOnlyHint` client annotation as a compatibility convention. **This is not a pure read:** calling it transmits a message and may trigger downstream actions by a dot.
+The implementation sets the tool's `readOnlyHint` client annotation to true, and `destructiveHint` and `openWorldHint` to false, as a compatibility convention. **This is not a pure read:** calling it transmits a message and may trigger downstream actions by a dot.
 
 ## Event discovery
 
