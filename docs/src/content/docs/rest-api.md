@@ -18,7 +18,7 @@ Authorization: Bearer <DM_DOT_REST_API_KEY>
 Content-Type: application/json
 ```
 
-Set `DM_DOT_REST_API_KEY` as a strong, random **Production secret in Vercel**. It is separate from the MCP connection's `MCP_API_KEY` and cannot be used interchangeably.
+Set `DM_DOT_REST_API_KEY` as a strong, random **Production secret in Vercel**. It is separate from MCP authentication, which uses keymaster OAuth tokens; neither works in place of the other.
 
 Do not embed the REST token in a browser bundle, mobile app binary, public GitHub Actions log, or webpage. For untrusted clients, call the API through your own authenticated backend. The REST endpoint intentionally does **not** enable permissive browser CORS.
 

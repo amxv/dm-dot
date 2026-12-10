@@ -15,7 +15,7 @@ import (
 )
 
 // RESTHandler accepts server-to-server requests using a REST-specific bearer
-// token. It never accepts the MCP query-string key as authentication.
+// token. It never accepts keymaster MCP tokens as authentication.
 func RESTHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

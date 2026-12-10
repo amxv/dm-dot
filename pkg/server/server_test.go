@@ -16,7 +16,7 @@ import (
 
 func rpc(t *testing.T, body string) map[string]any {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodPost, "/mcp?key=test-key", strings.NewReader(body))
+	req := authorized(httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(body)))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	req.Header.Set("Mcp-Protocol-Version", "2025-11-25")
@@ -33,26 +33,38 @@ func rpc(t *testing.T, body string) map[string]any {
 }
 
 func TestAuthentication(t *testing.T) {
-	t.Setenv("MCP_API_KEY", "")
-	req := httptest.NewRequest(http.MethodPost, "/mcp?key=test-key", nil)
+	t.Setenv("KEYMASTER_ISSUER", "")
+	t.Setenv("MCP_RESOURCE_URL", testResource)
+	t.Setenv("KEYMASTER_OWNER_SUBJECT", "owner")
+	req := httptest.NewRequest(http.MethodPost, "/mcp", nil)
 	rec := httptest.NewRecorder()
 	Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("unconfigured endpoint: got HTTP %d", rec.Code)
 	}
-	t.Setenv("MCP_API_KEY", "test-key")
-	for _, route := range []string{"/mcp", "/mcp?key=wrong", "/mcp?key=test-key&key=wrong"} {
+	issuer := testIssuer(t)
+	for route, token := range map[string]string{"/mcp": "", "/mcp?key=old-secret": "", "/mcp?x=1": "wrong", "/mcp?y=1": issuer.Token(map[string]any{"aud": "https://other.example.com/mcp"})} {
 		req := httptest.NewRequest(http.MethodPost, route, nil)
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
 		rec := httptest.NewRecorder()
 		Handler().ServeHTTP(rec, req)
-		if rec.Code != http.StatusUnauthorized || rec.Header().Get("Cache-Control") != "no-store" {
-			t.Errorf("route %q: HTTP %d", route, rec.Code)
+		if rec.Code != http.StatusUnauthorized || rec.Header().Get("Cache-Control") != "no-store" || !strings.Contains(rec.Header().Get("WWW-Authenticate"), `resource_metadata="https://dm-dot.vercel.app/.well-known/oauth-protected-resource/mcp"`) {
+			t.Errorf("route %q: HTTP %d %v", route, rec.Code, rec.Header())
+		}
+	}
+	for _, path := range []string{"/.well-known/oauth-protected-resource/mcp", "/api/mcp?keymaster=metadata"} {
+		rec := httptest.NewRecorder()
+		Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"resource":"https://dm-dot.vercel.app/mcp"`) {
+			t.Errorf("metadata %s: HTTP %d %s", path, rec.Code, rec.Body.String())
 		}
 	}
 }
 
 func TestInitializationAdvertisesEventsAndOnlyOneTool(t *testing.T) {
-	t.Setenv("MCP_API_KEY", "test-key")
+	testIssuer(t)
 	init := rpc(t, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`)
 	result := init["result"].(map[string]any)
 	if result["serverInfo"].(map[string]any)["name"] != "dm-dot" {
@@ -88,10 +100,10 @@ func TestInitializationAdvertisesEventsAndOnlyOneTool(t *testing.T) {
 }
 
 func TestMCP2DiscoverAdvertisesEvents(t *testing.T) {
-	t.Setenv("MCP_API_KEY", "test-key")
+	testIssuer(t)
 	// MCP 2.0 requires the method header as well as per-request metadata.
 	// ChatGPT can discover the server through this path instead of initialize.
-	req := httptest.NewRequest(http.MethodPost, "/mcp?key=test-key", strings.NewReader(`{
+	req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(`{
 		"jsonrpc":"2.0", "id":27, "method":"server/discover",
 		"params":{"_meta":{
 			"io.modelcontextprotocol/protocolVersion":"2026-07-28",
@@ -99,6 +111,7 @@ func TestMCP2DiscoverAdvertisesEvents(t *testing.T) {
 			"io.modelcontextprotocol/clientCapabilities":{}
 		}}
 	}`))
+	authorized(req)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	req.Header.Set("Mcp-Protocol-Version", "2026-07-28")
@@ -138,13 +151,14 @@ func TestMCP2DiscoverAdvertisesEvents(t *testing.T) {
 	}
 
 	// Verify the event catalog is retrievable with MCP 2.0 metadata.
-	eventReq := httptest.NewRequest(http.MethodPost, "/mcp?key=test-key", strings.NewReader(`{
+	eventReq := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(`{
 		"jsonrpc":"2.0", "id":28, "method":"events/list",
 		"params":{"_meta":{
 			"io.modelcontextprotocol/protocolVersion":"2026-07-28",
 			"io.modelcontextprotocol/clientCapabilities":{}
 		}}
 	}`))
+	authorized(eventReq)
 	eventReq.Header.Set("Content-Type", "application/json")
 	eventReq.Header.Set("Accept", "application/json, text/event-stream")
 	eventReq.Header.Set("Mcp-Protocol-Version", "2026-07-28")
@@ -171,16 +185,17 @@ func TestMCP2DiscoverAdvertisesEvents(t *testing.T) {
 }
 
 func TestMCP2ListenForStaticToolChangesCloses(t *testing.T) {
-	t.Setenv("MCP_API_KEY", "test-key")
+	testIssuer(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	req := httptest.NewRequest(http.MethodPost, "/mcp?key=test-key", strings.NewReader(`{
+	req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(`{
 		"jsonrpc":"2.0", "id":29, "method":"subscriptions/listen",
 		"params":{"notifications":{"toolsListChanged":true},"_meta":{
 			"io.modelcontextprotocol/protocolVersion":"2026-07-28",
 			"io.modelcontextprotocol/clientCapabilities":{}
 		}}
 	}`)).WithContext(ctx)
+	authorized(req)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	req.Header.Set("Mcp-Protocol-Version", "2026-07-28")
@@ -223,7 +238,7 @@ func TestMCP2ListenForStaticToolChangesCloses(t *testing.T) {
 }
 
 func TestSendRequiresSubscriptionAndValidMessage(t *testing.T) {
-	t.Setenv("MCP_API_KEY", "test-key")
+	testIssuer(t)
 	t.Setenv("UPSTASH_REDIS_REST_URL", "")
 	result := rpc(t, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"send_to_dot","arguments":{"message":"hi"}}}`)
 	call := result["result"].(map[string]any)
@@ -251,7 +266,7 @@ func parseUnix(t *testing.T, value string) int64 {
 }
 
 func TestSubscribeSendRefreshAndUnsubscribe(t *testing.T) {
-	t.Setenv("MCP_API_KEY", "test-key")
+	testIssuer(t)
 	t.Setenv("UPSTASH_REDIS_REST_TOKEN", "fake-redis-token")
 	var mu sync.Mutex
 	var record string

@@ -39,7 +39,7 @@ The plugin may be connected without the dot having subscribed. Ask the dot to su
 
 | Error | Likely cause | Check |
 | --- | --- | --- |
-| `401 unauthorized` | Wrong REST bearer key | Use `DM_DOT_REST_API_KEY`, not `MCP_API_KEY` |
+| `401 unauthorized` | Wrong REST bearer key | Use `DM_DOT_REST_API_KEY`, not a keymaster token |
 | `409 no_subscription` | Dot not subscribed/expired | Subscribe or refresh in the dot |
 | `503 not_configured` | Missing REST API key | Configure Vercel Production secret, redeploy |
 | `503 storage_unavailable` | Incorrect Redis REST credentials or unreachable Upstash | Inspect Vercel env and Upstash health |
@@ -59,4 +59,4 @@ Verify the production alias points at the expected deployment and Git commit. Ch
 
 ## Security and duplicates
 
-The authenticated MCP URL includes a query-string secret and should not appear in issue reports. Keep REST keys out of browser code. Transient retries can create duplicate webhook deliveries; never assume exactly-once execution.
+The MCP URL contains no secret. Keep REST keys and keymaster tokens out of issue reports and browser code. Transient retries can create duplicate webhook deliveries; never assume exactly-once execution.

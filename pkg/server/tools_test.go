@@ -23,7 +23,7 @@ func mcpToolErrorText(t *testing.T) string {
 }
 
 func TestMCPToolStorageErrorDoesNotExposeInfrastructure(t *testing.T) {
-	t.Setenv("MCP_API_KEY", "test-key")
+	testIssuer(t)
 	t.Setenv("UPSTASH_REDIS_REST_URL", "https://redis.example.com/private?token=redis-secret")
 	t.Setenv("UPSTASH_REDIS_REST_TOKEN", "redis-secret")
 
@@ -47,7 +47,7 @@ func TestMCPToolStorageErrorDoesNotExposeInfrastructure(t *testing.T) {
 }
 
 func TestMCPToolDeliveryErrorDoesNotExposeCallback(t *testing.T) {
-	t.Setenv("MCP_API_KEY", "test-key")
+	testIssuer(t)
 	t.Setenv("UPSTASH_REDIS_REST_URL", "https://redis.example.com")
 	t.Setenv("UPSTASH_REDIS_REST_TOKEN", "test-redis-key")
 

@@ -20,10 +20,10 @@ There is no need to supply an OpenAI Platform API key. The dot must **explicitly
 In ChatGPT, add a custom/private MCP server using your production endpoint:
 
 ```text
-https://YOUR-VERCEL-HOST/mcp?key=YOUR-MCP-API-KEY
+https://YOUR-VERCEL-HOST/mcp
 ```
 
-When adding the MCP server in ChatGPT, choose **No authentication**. The API key is already included in the URL (`?key=...`), so you don't need to configure a separate authentication method. **Never publish or screenshot the full authenticated URL.**
+Choose **OAuth** as the authentication method and leave any client ID or secret empty. ChatGPT opens your keymaster sign-in; approve the connection with your passkey. The URL contains no secret.
 
 After connecting, **rescan** the MCP server. Confirm its plugin details show:
 

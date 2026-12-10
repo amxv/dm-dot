@@ -11,7 +11,7 @@ category: Reference
 
 | Boundary | What is trusted | What is not automatically trusted |
 | --- | --- | --- |
-| MCP client → `dm-dot` | Holder of the shared `MCP_API_KEY` | The user's intent, any text in `message`, the identity of the calling agent |
+| MCP client → `dm-dot` | A client the owner approved in keymaster, holding a valid access token for this URL | The user's intent, any text in `message`, the identity of the calling agent |
 | REST caller → `dm-dot` | Holder of `DM_DOT_REST_API_KEY` | The user's intent or identity of the application |
 | `dm-dot` → Upstash | Dedicated Redis REST credentials | Redis as a substitute for independent sender authorization |
 | `dm-dot` → ChatGPT webhook | Callback verified during subscription, signed payload | The dot completing the requested task |
@@ -21,18 +21,18 @@ category: Reference
 
 ## MCP endpoint authentication
 
-The server checks `?key=` against `MCP_API_KEY` with a constant-time digest comparison. Requests fail closed if no key is configured, and both tool calls and event-subscription RPCs pass through the same check.
+Every request needs a keymaster access token: an ES256 JWT from the configured issuer whose only audience is this deployment's `MCP_RESOURCE_URL`, whose subject is the configured owner, and whose lifetime is at most one hour. Verification is offline against keymaster's published keys. Requests fail closed if the keymaster variables are missing, and both tool calls and event-subscription RPCs pass through the same check. `?key=` URLs no longer authenticate.
 
 Limitations:
 
-- This is **one shared secret**, not OAuth or per-user authentication. Different agents using the same URL are indistinguishable to `dm-dot`.
-- Query-string credentials can be captured in browser history, proxy/access logs, screenshots, or copied error reports. Treat the complete URL as a password.
-- The service has no built-in rate limiting, abuse quotas, audit log, per-sender permissions, or session revocation list.
+- keymaster is **single-owner**: every approved client acts for the same owner. `dm-dot` sees which client sent a request, but grants no per-client permissions.
+- Revocation is not instant on this server: tokens are verified offline, so a revoked client's last access token keeps working until it expires, at most one hour later.
+- The service has no built-in rate limiting, abuse quotas, audit log, or per-sender permissions.
 - The SDK tool's `readOnlyHint` metadata is **not a security boundary**. `send_to_dot` performs an external side effect by delivering an event.
 
-Recommended precautions: use a high-entropy key, store it in a secure credential manager, rotate it if exposed, keep client access limited, and enable reasonable platform monitoring and throttling around the endpoint. Do not post a real authenticated URL in GitHub issues, chat screenshots, or a public README.
+Recommended precautions: approve only clients you use, revoke unused connections in keymaster, and enable reasonable platform monitoring and throttling around the endpoint.
 
-The REST API uses a **separate `DM_DOT_REST_API_KEY` bearer token**. It does not accept the MCP query parameter as authentication, and it does not advertise permissive browser CORS. Both token types can initiate dot work, so neither belongs in client-side JavaScript or public environment variables. See [REST API](/docs/rest-api).
+The REST API uses a **separate `DM_DOT_REST_API_KEY` bearer token**. It does not accept keymaster tokens as authentication, and it does not advertise permissive browser CORS. Both token types can initiate dot work, so neither belongs in client-side JavaScript or public environment variables. See [REST API](/docs/rest-api).
 
 The native CLI uses this same REST token. In v0.2+, `dm-dot configure --token-stdin` stores the token in **macOS Keychain**, **Windows Credential Manager**, or **Linux Secret Service**. Its JSON config file (`dm-dot/config.json` under the OS user configuration directory) holds only the deployment URL, with mode `0600` on Unix. Existing v0.1 plaintext credentials are migrated into the native store and verified before the file is replaced; migration fails closed without deleting the original if the native store is unavailable. Linux headless environments without Secret Service must use paired `DM_DOT_API_URL` and `DM_DOT_REST_API_KEY` environment variables; there is no plaintext fallback.
 

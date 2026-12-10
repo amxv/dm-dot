@@ -58,15 +58,19 @@ The repository-root `vercel.json` disables automatic Git deployments, so deploy 
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `MCP_API_KEY` | Yes | Shared bearer-equivalent secret passed in `?key=` on the MCP URL |
+| `KEYMASTER_ISSUER` | Yes | Your keymaster authorization server origin |
+| `MCP_RESOURCE_URL` | Yes | This deployment's exact MCP URL, for example `https://YOUR-API-HOST/mcp`. It must also be listed in keymaster's `KEYMASTER_RESOURCES_JSON` |
+| `KEYMASTER_OWNER_SUBJECT` | Yes | The owner subject configured in keymaster |
 | `DM_DOT_REST_API_KEY` | Yes, for REST | Separate bearer token authorizing `POST /v1/messages` |
 | `UPSTASH_REDIS_REST_URL` | Yes | HTTPS endpoint for the dedicated Redis REST API |
 | `UPSTASH_REDIS_REST_TOKEN` | Yes | REST token to read/write the subscription key |
 
-Generate a random `MCP_API_KEY` of at least 32 bytes using a secure generator, and save it in a trusted secret manager. Configure each value as a **sensitive Production secret** in Vercel. For example, the Vercel CLI prompts for each value:
+The three keymaster variables are not secrets. Configure the REST key and Redis values as **sensitive Production secrets** in Vercel. For example, the Vercel CLI prompts for each value:
 
 ```bash
-vercel env add MCP_API_KEY --environment production --sensitive
+vercel env add KEYMASTER_ISSUER --environment production
+vercel env add MCP_RESOURCE_URL --environment production
+vercel env add KEYMASTER_OWNER_SUBJECT --environment production
 vercel env add DM_DOT_REST_API_KEY --environment production --sensitive
 vercel env add UPSTASH_REDIS_REST_URL --environment production --sensitive
 vercel env add UPSTASH_REDIS_REST_TOKEN --environment production --sensitive
@@ -74,7 +78,7 @@ vercel env add UPSTASH_REDIS_REST_TOKEN --environment production --sensitive
 
 The CLI also supports piping values through standard input for automation. Avoid passing tokens in command-line arguments, where they may end up in shell history or process listings.
 
-**Important:** The API key is needed again to connect an MCP client. Keep a recoverable copy in your password manager or OS keychain. Do not rely on retrieving a sensitive Vercel environment variable later.
+MCP clients sign in through keymaster; see keymaster's documentation for deploying it and registering this server's URL.
 
 ## 4. Deploy and verify
 
@@ -87,14 +91,14 @@ vercel deploy --prod --yes
 The public route follows this pattern:
 
 ```text
-https://YOUR-API-HOST/mcp?key=YOUR-MCP-API-KEY
+https://YOUR-API-HOST/mcp
 ```
 
 Expected outcomes:
 
-1. Without `?key=`, the MCP endpoint responds with **HTTP 401** (when `MCP_API_KEY` is configured).
-2. If `MCP_API_KEY` is missing, it responds with **HTTP 503** and refuses requests.
-3. With a valid key, MCP `initialize` and `server/discover` advertise `events`, `tools/list` exposes `send_to_dot`, and `events/list` exposes `message.created`.
+1. Without a bearer token, the MCP endpoint responds with **HTTP 401** and a `WWW-Authenticate` challenge pointing at `/.well-known/oauth-protected-resource/mcp`, which names your keymaster.
+2. If a keymaster variable is missing or invalid, it responds with **HTTP 503** and refuses requests.
+3. After an MCP client signs in through keymaster, MCP `initialize` and `server/discover` advertise `events`, `tools/list` exposes `send_to_dot`, and `events/list` exposes `message.created`.
 4. Before a dot subscribes, calling `send_to_dot` returns a **tool error** saying there is no active subscription. That is expected; it also confirms the application can query Redis.
 5. `POST /v1/messages` requires `Authorization: Bearer <DM_DOT_REST_API_KEY>`; with no subscription it returns `409`, and after delivery succeeds it returns `202`.
 
@@ -103,13 +107,14 @@ Use [Getting started](/docs/getting-started) to connect ChatGPT and subscribe th
 ## Updating or recovering
 
 - **Changing secrets:** Update the Vercel Production secret(s) and **redeploy**. Redeploying is required for the running function to receive new values.
-- **Rotating `MCP_API_KEY`:** Every connected MCP client must update its authenticated URL. Because the subscription ID incorporates this key, reconnect/re-subscribe the dot after rotation.
+- **Revoking a client:** Revoke its connection on keymaster's connected clients page. Its refresh token stops at once and its last access token expires within an hour.
+- **Changing the keymaster issuer or owner:** The subscription ID incorporates both, so reconnect and re-subscribe the dot afterwards.
 - **Replacing Redis:** Recreate the variables and have the dot subscribe again. Existing subscriptions are not automatically migrated.
 - **Refreshing a subscription:** The client calls `events/subscribe` again before `refreshBefore`. No background cron refresh is provided by `dm-dot`.
-- **Separating environments:** Use independent Redis databases and different MCP API keys for production and staging. Never point both environments at the same single-subscription key.
+- **Separating environments:** Use independent Redis databases and separate keymaster resource URLs for production and staging. Never point both environments at the same single-subscription key.
 
 ### Deployment protection
 
-Vercel project-wide authentication, an upstream access gateway, or private network protection can prevent ChatGPT from reaching `/mcp`. The application-level `?key=` check **does not bypass** those layers. Verify that external MCP clients can actually access the endpoint while the application still enforces its own secret. Do not disable account or workspace security controls without evaluating the consequences.
+Vercel project-wide authentication, an upstream access gateway, or private network protection can prevent ChatGPT from reaching `/mcp`. The application-level OAuth check **does not bypass** those layers. Verify that external MCP clients can reach the endpoint, its metadata, and keymaster. Do not disable account or workspace security controls without evaluating the consequences.
 
 Next: [Security](/docs/security) · [Troubleshooting](/docs/troubleshooting).

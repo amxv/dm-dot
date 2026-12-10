@@ -14,16 +14,44 @@
       "destination": "/api/mcp"
     },
     {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/mcp?keymaster=metadata"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "destination": "/api/mcp?keymaster=metadata"
+    },
+    {
       "source": "/v1/messages",
       "destination": "/api/messages"
     }
   ],
   "redirects": [
-    { "source": "/", "destination": "https://dm-dot.ashray.xyz/", "permanent": false },
-    { "source": "/docs", "destination": "https://dm-dot.ashray.xyz/docs", "permanent": false },
-    { "source": "/docs/:path*", "destination": "https://dm-dot.ashray.xyz/docs/:path*", "permanent": false },
-    { "source": "/reference", "destination": "https://dm-dot.ashray.xyz/docs", "permanent": true },
-    { "source": "/reference/:path*", "destination": "https://dm-dot.ashray.xyz/docs/:path*", "permanent": true }
+    {
+      "source": "/",
+      "destination": "https://dm-dot.ashray.xyz/",
+      "permanent": false
+    },
+    {
+      "source": "/docs",
+      "destination": "https://dm-dot.ashray.xyz/docs",
+      "permanent": false
+    },
+    {
+      "source": "/docs/:path*",
+      "destination": "https://dm-dot.ashray.xyz/docs/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/reference",
+      "destination": "https://dm-dot.ashray.xyz/docs",
+      "permanent": true
+    },
+    {
+      "source": "/reference/:path*",
+      "destination": "https://dm-dot.ashray.xyz/docs/:path*",
+      "permanent": true
+    }
   ],
   "git": {
     "deploymentEnabled": false

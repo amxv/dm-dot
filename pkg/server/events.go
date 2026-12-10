@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/amxv/dm-dot/pkg/keymaster"
 	"net/http"
 	"os"
 	"strings"
@@ -98,9 +99,11 @@ func parseSubscriptionRequest(raw json.RawMessage, allowMissingSecret bool) (eve
 	return req, nil
 }
 
-func subscriptionID(callbackURL string) string {
-	// The connection key is the sole authenticated principal for v1.
-	digest := sha256.Sum256([]byte(os.Getenv("MCP_API_KEY") + "\x00" + eventName + "\x00" + callbackURL + "\x00{}"))
+func subscriptionID(ctx context.Context, callbackURL string) string {
+	// The verified keymaster owner is the authenticated principal. Including the
+	// issuer keeps identities from two keymaster deployments apart.
+	principal, _ := keymaster.PrincipalFromContext(ctx)
+	digest := sha256.Sum256([]byte("keymaster\x00" + os.Getenv("KEYMASTER_ISSUER") + "\x00" + principal.Subject + "\x00" + eventName + "\x00" + callbackURL + "\x00{}"))
 	return "sub_" + hex.EncodeToString(digest[:16])
 }
 
@@ -124,7 +127,7 @@ func subscribe(ctx context.Context, raw json.RawMessage) (any, *eventRPCError) {
 	if err != nil {
 		return nil, internalEventError(err)
 	}
-	id := subscriptionID(req.Delivery.URL)
+	id := subscriptionID(ctx, req.Delivery.URL)
 	if existing != nil && existing.ID != id {
 		return nil, &eventRPCError{Code: -32000, Message: "A different dot is already subscribed; unsubscribe it first"}
 	}
@@ -151,7 +154,7 @@ func unsubscribe(ctx context.Context, raw json.RawMessage) (any, *eventRPCError)
 	if err != nil {
 		return nil, internalEventError(err)
 	}
-	if existing != nil && existing.ID == subscriptionID(req.Delivery.URL) {
+	if existing != nil && existing.ID == subscriptionID(ctx, req.Delivery.URL) {
 		if err := s.delete(ctx); err != nil {
 			return nil, internalEventError(err)
 		}

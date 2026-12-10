@@ -36,7 +36,7 @@ To review a script before running it, open [install.sh](https://dm-dot.ashray.xy
 
 ## Configure your deployment
 
-**The CLI does not connect to dm-dot's maintainer API.** Supply the HTTPS address and independent REST token for your own deployed API. The token is not your MCP query-string key.
+**The CLI does not connect to dm-dot's maintainer API.** Supply the HTTPS address and independent REST token for your own deployed API. The token is not an MCP credential: MCP clients sign in through keymaster.
 
 Option A: Configure once, then allow trusted local agents to call `dm-dot` without environment setup:
 

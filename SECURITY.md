@@ -12,10 +12,10 @@ This project is pre-release. Fixes are applied to the `main` branch; there is no
 
 ## Deployment safety
 
-- Use a unique, high-entropy `MCP_API_KEY` for the MCP connection.
+- Protect the MCP endpoint with keymaster OAuth (`KEYMASTER_ISSUER`, `MCP_RESOURCE_URL`, `KEYMASTER_OWNER_SUBJECT`).
 - Use a **different** `DM_DOT_REST_API_KEY` for REST sending.
 - Store tokens as sensitive environment variables, not in client-side code or public files.
-- Treat the full MCP URL (including query-string key) as a secret.
+- Revoke unused MCP client connections in keymaster.
 - Do not assume a successful webhook response means a dot has processed the event.
 - Do not expose this single-user bridge as a multi-tenant service without additional authentication, isolation, rate limits, and a security review.
 
