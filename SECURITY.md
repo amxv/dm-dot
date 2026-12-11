@@ -12,7 +12,7 @@ This project is pre-release. Fixes are applied to the `main` branch; there is no
 
 ## Deployment safety
 
-- Protect the MCP endpoint with keymaster OAuth (`KEYMASTER_ISSUER`, `MCP_RESOURCE_URL`, `KEYMASTER_OWNER_SUBJECT`).
+- Protect the MCP endpoint with keymaster OAuth (`KEYMASTER_URL` and `MCP_RESOURCE_URL`).
 - Use a **different** `DM_DOT_REST_API_KEY` for REST sending.
 - Store tokens as sensitive environment variables, not in client-side code or public files.
 - Revoke unused MCP client connections in keymaster.

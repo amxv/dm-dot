@@ -103,7 +103,7 @@ func subscriptionID(ctx context.Context, callbackURL string) string {
 	// The verified keymaster owner is the authenticated principal. Including the
 	// issuer keeps identities from two keymaster deployments apart.
 	principal, _ := keymaster.PrincipalFromContext(ctx)
-	digest := sha256.Sum256([]byte("keymaster\x00" + os.Getenv("KEYMASTER_ISSUER") + "\x00" + principal.Subject + "\x00" + eventName + "\x00" + callbackURL + "\x00{}"))
+	digest := sha256.Sum256([]byte("keymaster\x00" + os.Getenv("KEYMASTER_URL") + "\x00" + principal.Subject + "\x00" + eventName + "\x00" + callbackURL + "\x00{}"))
 	return "sub_" + hex.EncodeToString(digest[:16])
 }
 

@@ -33,9 +33,8 @@ func rpc(t *testing.T, body string) map[string]any {
 }
 
 func TestAuthentication(t *testing.T) {
-	t.Setenv("KEYMASTER_ISSUER", "")
+	t.Setenv("KEYMASTER_URL", "")
 	t.Setenv("MCP_RESOURCE_URL", testResource)
-	t.Setenv("KEYMASTER_OWNER_SUBJECT", "owner")
 	req := httptest.NewRequest(http.MethodPost, "/mcp", nil)
 	rec := httptest.NewRecorder()
 	Handler().ServeHTTP(rec, req)

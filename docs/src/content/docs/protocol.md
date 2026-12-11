@@ -12,7 +12,7 @@ POST https://YOUR-VERCEL-HOST/mcp
 Authorization: Bearer <keymaster access token>
 ```
 
-The endpoint is an OAuth 2.1 protected resource of your **keymaster** authorization server. A request without a valid token for this exact URL and your owner subject gets `401` with `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource/mcp", scope="mcp"`, before reaching the MCP server. MCP clients follow that challenge to sign in. Tokens in the query string are refused.
+The endpoint is an OAuth 2.1 protected resource of your **keymaster** authorization server. A request without a valid keymaster token for this exact URL gets `401` with `WWW-Authenticate: Bearer resource_metadata=".../.well-known/oauth-protected-resource/mcp", scope="mcp"`, before reaching the MCP server. MCP clients follow that challenge to sign in. Tokens in the query string are refused.
 
 This page covers MCP Events. Applications using normal HTTP can call the **separate authenticated** [REST API](/docs/rest-api) at `POST /v1/messages`; local agents can use the [native CLI](/docs/cli), which calls that REST endpoint.
 
@@ -130,7 +130,7 @@ The example expiration above is illustrative, not a live server value. The actua
 - **Single subscriber:** Another callback is rejected while an active different callback exists.
 - **Storage:** Redis key `dm-dot:subscription:v1`, with an expiry matching the subscription lifetime.
 
-An idempotent subscription ID is derived from the authenticated principal (the keymaster issuer and owner subject), callback URL, event name, and empty event arguments. As a result, changing the keymaster issuer or owner affects subscription identity; see [Deployment](/docs/deployment#updating-or-recovering).
+An idempotent subscription ID is derived from the authenticated principal (the keymaster URL and token subject), callback URL, event name, and empty event arguments. As a result, changing `KEYMASTER_URL` affects subscription identity; see [Deployment](/docs/deployment#updating-or-recovering).
 
 ### `events/unsubscribe`
 
@@ -170,7 +170,7 @@ For transient failures, the server retries up to **three total attempts**, prese
 
 | Failure | Response |
 | --- | --- |
-| Missing or invalid `KEYMASTER_ISSUER`, `MCP_RESOURCE_URL` or `KEYMASTER_OWNER_SUBJECT` | HTTP `503` |
+| Missing or invalid `KEYMASTER_URL` or `MCP_RESOURCE_URL` | HTTP `503` |
 | Missing, expired, or wrong-audience bearer token | HTTP `401` with a `WWW-Authenticate` challenge |
 | Invalid event, filter, callback, signing secret, or TTL | JSON-RPC `-32602` |
 | Existing subscription for a different callback | JSON-RPC `-32000` |

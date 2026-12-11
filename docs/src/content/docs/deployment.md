@@ -58,19 +58,17 @@ The repository-root `vercel.json` disables automatic Git deployments, so deploy 
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `KEYMASTER_ISSUER` | Yes | Your keymaster authorization server origin |
+| `KEYMASTER_URL` | Yes | Your keymaster authorization server origin |
 | `MCP_RESOURCE_URL` | Yes | This deployment's exact MCP URL, for example `https://YOUR-API-HOST/mcp`. Nothing is registered in keymaster: approving the first connection adds the server |
-| `KEYMASTER_OWNER_SUBJECT` | Yes | The owner subject configured in keymaster |
 | `DM_DOT_REST_API_KEY` | Yes, for REST | Separate bearer token authorizing `POST /v1/messages` |
 | `UPSTASH_REDIS_REST_URL` | Yes | HTTPS endpoint for the dedicated Redis REST API |
 | `UPSTASH_REDIS_REST_TOKEN` | Yes | REST token to read/write the subscription key |
 
-The three keymaster variables are not secrets. Configure the REST key and Redis values as **sensitive Production secrets** in Vercel. For example, the Vercel CLI prompts for each value:
+The two keymaster variables are not secrets. Configure the REST key and Redis values as **sensitive Production secrets** in Vercel. For example, the Vercel CLI prompts for each value:
 
 ```bash
-vercel env add KEYMASTER_ISSUER --environment production
+vercel env add KEYMASTER_URL --environment production
 vercel env add MCP_RESOURCE_URL --environment production
-vercel env add KEYMASTER_OWNER_SUBJECT --environment production
 vercel env add DM_DOT_REST_API_KEY --environment production --sensitive
 vercel env add UPSTASH_REDIS_REST_URL --environment production --sensitive
 vercel env add UPSTASH_REDIS_REST_TOKEN --environment production --sensitive
