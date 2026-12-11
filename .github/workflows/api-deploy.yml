@@ -23,7 +23,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Deploy Go API only
         env:
           VERCEL_TOKEN: ${{ secrets.DM_DOT_API_VERCEL_TOKEN }}
