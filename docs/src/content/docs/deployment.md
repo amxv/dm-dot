@@ -59,7 +59,7 @@ The repository-root `vercel.json` disables automatic Git deployments, so deploy 
 | Variable | Required | Description |
 | --- | --- | --- |
 | `KEYMASTER_ISSUER` | Yes | Your keymaster authorization server origin |
-| `MCP_RESOURCE_URL` | Yes | This deployment's exact MCP URL, for example `https://YOUR-API-HOST/mcp`. It must also be listed in keymaster's `KEYMASTER_RESOURCES_JSON` |
+| `MCP_RESOURCE_URL` | Yes | This deployment's exact MCP URL, for example `https://YOUR-API-HOST/mcp`. Nothing is registered in keymaster: approving the first connection adds the server |
 | `KEYMASTER_OWNER_SUBJECT` | Yes | The owner subject configured in keymaster |
 | `DM_DOT_REST_API_KEY` | Yes, for REST | Separate bearer token authorizing `POST /v1/messages` |
 | `UPSTASH_REDIS_REST_URL` | Yes | HTTPS endpoint for the dedicated Redis REST API |
@@ -78,7 +78,7 @@ vercel env add UPSTASH_REDIS_REST_TOKEN --environment production --sensitive
 
 The CLI also supports piping values through standard input for automation. Avoid passing tokens in command-line arguments, where they may end up in shell history or process listings.
 
-MCP clients sign in through keymaster; see keymaster's documentation for deploying it and registering this server's URL.
+MCP clients sign in through keymaster; see [keymaster's setup guide](https://keymaster.ashray.xyz/docs/setup). Nothing is registered there: the first connection asks you to approve this new server.
 
 ## 4. Deploy and verify
 

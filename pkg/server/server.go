@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/amxv/dm-dot/pkg/keymaster"
+	keymaster "github.com/amxv/keymaster/resource"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

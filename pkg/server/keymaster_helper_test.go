@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/amxv/dm-dot/pkg/keymaster"
+	keymaster "github.com/amxv/keymaster/resource"
 )
 
 const testResource = "https://dm-dot.vercel.app/mcp"

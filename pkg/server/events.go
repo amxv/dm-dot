@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"github.com/amxv/dm-dot/pkg/keymaster"
+	keymaster "github.com/amxv/keymaster/resource"
 	"net/http"
 	"os"
 	"strings"
