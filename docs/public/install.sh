@@ -9,6 +9,19 @@ action=${1:-install}
 case "$action" in install|upgrade|--check) ;; *) echo "Usage: install.sh [upgrade|--check]" >&2; exit 2;; esac
 case "$(uname -s)" in Darwin) os=darwin;; Linux) os=linux;; *) echo 'On Windows use https://dm-dot.ashray.xyz/install.ps1' >&2; exit 1;; esac
 case "$(uname -m)" in arm64|aarch64) arch=arm64;; x86_64|amd64) arch=amd64;; *) echo 'Unsupported architecture' >&2; exit 1;; esac
+if [ "$os" = darwin ] && [ "$arch" = amd64 ]; then
+  # uname -m says x86_64 in a Rosetta terminal too, so ask for the chip itself.
+  if [ "$(PATH="$PATH:/usr/sbin" sysctl -n hw.optional.arm64 2>/dev/null)" != 1 ]; then
+    if [ "$action" = install ]; then
+      echo "$cli needs a Mac with Apple silicon" >&2
+      exit 1
+    fi
+    # Copies installed earlier run this script to upgrade: they stay as they are.
+    echo "No newer version of $cli is available for Intel Macs. The installed copy is unchanged."
+    exit 0
+  fi
+  arch=arm64
+fi
 case "$install_dir" in /*) ;; *) echo 'CLI_INSTALL_DIR must be absolute' >&2; exit 1;; esac
 for tool in curl awk; do command -v "$tool" >/dev/null 2>&1 || { echo "$tool is required" >&2; exit 1; }; done
 

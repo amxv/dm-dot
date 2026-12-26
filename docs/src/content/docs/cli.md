@@ -11,7 +11,7 @@ The `dm-dot` CLI sends messages to the same subscribed ChatGPT dot as the MCP to
 
 Use the website-hosted installer to download the latest GitHub Release for your operating system and architecture. It verifies the published SHA-256 checksum before installing a native executable.
 
-**macOS and Linux** (Apple Silicon/ARM64 and x86-64/AMD64):
+**macOS** (Apple silicon) and **Linux** (x86-64/AMD64 and ARM64):
 
 ```sh
 curl -fsSL https://dm-dot.ashray.xyz/install.sh | sh
@@ -111,6 +111,6 @@ Alternatively, set `CLI_VERSION=0.2.0` when running the website installer to pin
 
 Treat the CLI as a **trusted write-capable operation**. Any process able to invoke the CLI with access to your unlocked native credential store can send a note that may trigger the dot's own tools, subject to the dot's permissions and confirmation requirements. Native storage prevents a plaintext copy of the key in the config file, but **does not isolate untrusted processes running under the same user**. Never expose the token in a command-line argument or log. Keep shell scripts, CI jobs, and local agent permissions scoped appropriately.
 
-Both POSIX and Windows installers support AMD64 and ARM64. If your target architecture is not supported, the installer stops without replacing the current executable.
+The installers support AMD64 and ARM64 on Linux and Windows, and Apple silicon on macOS. If your target architecture is not supported, the installer stops without replacing the current executable.
 
 See [REST API](/docs/rest-api) for error codes, [Getting started](/docs/getting-started) for dot subscriptions, and [Security](/docs/security) for trust boundaries.

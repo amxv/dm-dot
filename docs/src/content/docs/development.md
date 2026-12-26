@@ -68,7 +68,7 @@ CLI `config.Effective` ensures URL overrides match the credential's configured H
 
 ## CLI publishing
 
-`docs/public/install.sh` and `install.ps1` are served at the documentation site's root. The tag-triggered GitHub Actions workflow builds `darwin`, `linux`, and `windows` binaries for `amd64` and `arm64`, creates `SHA256SUMS`, and publishes a GitHub Release. The installers select the right asset and verify its checksum before replacing a local binary. Releases are tagged `vMAJOR.MINOR.PATCH` from `main` after checks pass. Use `dm-dot upgrade --check` to inspect newer releases.
+`docs/public/install.sh` and `install.ps1` are served at the documentation site's root. The tag-triggered GitHub Actions workflow builds `linux` and `windows` binaries for `amd64` and `arm64`, and a `darwin` binary for `arm64`, creates `SHA256SUMS`, and publishes a GitHub Release. The installers select the right asset and verify its checksum before replacing a local binary. Releases are tagged `vMAJOR.MINOR.PATCH` from `main` after checks pass. Use `dm-dot upgrade --check` to inspect newer releases.
 
 ## Testing and security
 

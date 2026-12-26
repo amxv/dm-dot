@@ -55,7 +55,7 @@ On Windows, use PowerShell:
 irm https://dm-dot.ashray.xyz/install.ps1 | iex
 ```
 
-The installers automatically choose your operating system and CPU architecture. Releases include macOS, Linux, and Windows builds for both AMD64 and ARM64. By default, Unix installs to `~/.local/bin/dm-dot`; Windows installs to `%LOCALAPPDATA%\dm-dot\bin\dm-dot.exe`. Add that directory to your `PATH` if necessary.
+The installers automatically choose your operating system and CPU architecture. Releases include macOS builds for Apple silicon, and Linux and Windows builds for both AMD64 and ARM64. By default, Unix installs to `~/.local/bin/dm-dot`; Windows installs to `%LOCALAPPDATA%\dm-dot\bin\dm-dot.exe`. Add that directory to your `PATH` if necessary.
 
 Configure your own **API** host and separate REST key, then send messages from your terminal or local agents:
 
